@@ -1,0 +1,4 @@
+# Attach the built installer to a GitHub release instead.
+*.exe
+!engine/7z.exe
+tests/shots/
