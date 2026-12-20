@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using OneClickExtract;
 
@@ -122,8 +123,49 @@ static class Tests
             File.WriteAllBytes(Dir("k.tar"), Tar("good.txt", '0', "").Concat(Tar("link", '2', "good.txt")).Concat(new byte[1024]).ToArray());
             var j = new ArchiveJob(Dir("k.tar"), engine); string o = j.Run(); True(File.Exists(Path.Combine(o, "good.txt"))); Console.Write("[" + j.Warning + "] "); Clean();
         });
+        Test("download: renamed when finished, like Chrome", () => Watching(got => { Make("a.zip"); Mark("a.zip"); File.Move(Dir("a.zip"), Down("a.zip.crdownload")); File.Move(Down("a.zip.crdownload"), Down("a.zip")); Got(got, "a.zip"); }));
+        Test("download: empty file first, like Firefox", () => Watching(got =>
+        {
+            Make("a.7z"); Mark("a.7z"); File.WriteAllText(Down("a.7z"), ""); File.Move(Dir("a.7z"), Down("x.7z.part")); Thread.Sleep(400); Is(0, got.Count);
+            File.Delete(Down("a.7z")); File.Move(Down("x.7z.part"), Down("a.7z")); Got(got, "a.7z");
+        }));
+        Test("download: waits while it is being written", () => Watching(got =>
+        {
+            Make("a.zip"); byte[] b = File.ReadAllBytes(Dir("a.zip"));
+            using (var f = new FileStream(Down("a.zip"), FileMode.Create, FileAccess.Write, FileShare.ReadWrite)) { f.Write(b, 0, 20); f.Flush(); Mark("down\\a.zip"); Thread.Sleep(800); Is(0, got.Count); f.Write(b, 20, b.Length - 20); }
+            Got(got, "a.zip");
+        }));
+        Test("download: mark arrives late", () => Watching(got => { Make("a.zip"); File.Move(Dir("a.zip"), Down("a.zip")); Thread.Sleep(250); Is(0, got.Count); Mark("down\\a.zip"); Got(got, "a.zip"); }));
+        Test("download: ignores your own archives, renames, parts and other files", () =>
+        {
+            Make("a.zip"); Mark("a.zip"); Directory.CreateDirectory(Dir("down")); File.Copy(Dir("a.zip"), Down("old.zip"));
+            Watching(got =>
+            {
+                Make("down\\mine.zip"); File.Move(Down("old.zip"), Down("renamed.zip"));
+                foreach (string n in new[] { "b.part1.rar", "c.7z.001", "d.exe", "e.docx" }) File.Copy(Dir("a.zip"), Down(n));
+                Directory.CreateDirectory(Down("folder.zip")); Thread.Sleep(1500); Is("", string.Join(",", got));
+            });
+        });
+        Test("download: folder appears later", () =>
+        {
+            var got = new List<string>(); Make("a.zip"); Mark("a.zip");
+            using (new DownloadWatcher(Dir("late"), p => got.Add(Path.GetFileName(p)), 50)) { Thread.Sleep(150); Directory.CreateDirectory(Dir("late")); Thread.Sleep(300); File.Copy(Dir("a.zip"), Dir("late\\a.zip")); Got(got, "a.zip"); }
+        });
         Console.WriteLine(failed == 0 ? "ALL PASSED" : failed + " FAILED");
         return failed;
+    }
+
+    static string Down(string f) { return Dir("down\\" + f); }
+    static void Mark(string f) { Run("cmd.exe", "/c (echo [ZoneTransfer]& echo ZoneId=3)> \"" + Dir(f) + ":Zone.Identifier\""); }
+    static void Watching(Action<List<string>> body)
+    {
+        var got = new List<string>(); Directory.CreateDirectory(Dir("down"));
+        using (new DownloadWatcher(Dir("down"), p => got.Add(Path.GetFileName(p)), 50)) body(got);
+    }
+    static void Got(List<string> got, string want)
+    {
+        for (int i = 0; i < 60 && got.Count == 0; i++) Thread.Sleep(50);
+        Thread.Sleep(600); Is(want, string.Join(",", got)); // Once, not twice.
     }
 
     static byte[] Tar(string name, char type, string link)

@@ -27,6 +27,10 @@ Start-Process "$d\old.exe" '/install', '/quiet' -Wait
 Set-ItemProperty $opt ArchiveIcons '0'
 Set-Content "$d\a.txt" hi; & "$root\engine\7z.exe" a "$d\a.zip" "$d\a.txt" -bso0 -bsp0
 $env:OCE_TEST_FEED = 'http://localhost:8765/latest'
+# A pretend Downloads folder, holding an old installer and another program with a similar name.
+$env:OCE_TEST_DOWNLOADS = "$d\dl"; New-Item -ItemType Directory "$d\dl" | Out-Null
+Copy-Item "$d\old.exe" "$d\dl\ExtractSetup.exe"; Copy-Item "$root\engine\7z.exe" "$d\dl\ExtractOther.exe"
+Remove-ItemProperty $opt AutoExtract -ErrorAction Ignore # As if updating from 1.4, which didn't have it.
 
 Extract-One; 'offline: stays quiet: ' + ((-not (Window 'Extract update')) -and (Test-Path "$d\a\a.txt"))
 
@@ -44,14 +48,22 @@ $w = Window 'Extract update'; [void][S]::Click($w.MainWindowHandle, 'Update'); S
 Release 'v9.9' $sha; Extract-One
 $w = Window 'Extract update'; [S]::Shot($w.MainWindowHandle, "$shots\update.png"); [void][S]::Click($w.MainWindowHandle, 'Update'); Start-Sleep 8
 "after update: $(Installed), app file $((Get-Item $app).VersionInfo.FileVersion)"
-$w = Window 'Extract'; "finished message shown: $([bool]$w) ($($w.ProcessName))"; $w | Stop-Process
+$w = Window 'Extract'; "finished message shown: $([bool]$w) ($($w.ProcessName))"; [S]::Shot($w.MainWindowHandle, "$shots\updated.png")
+"nothing automatic before a yes: $((Get-ItemProperty $opt).AutoExtract -eq '0')"
+[void][S]::Click($w.MainWindowHandle, 'Done'); Start-Sleep 3
+"old installer deleted: $(-not (Test-Path "$d\dl\ExtractSetup.exe")), other program kept: $(Test-Path "$d\dl\ExtractOther.exe")"
+$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+"starts with Windows: $((Get-ItemProperty $run).OneClickExtract)"
+Copy-Item "$d\a.zip" "$d\dl\web.zip.crdownload"; Set-Content "$d\dl\web.zip.crdownload" -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
+Rename-Item "$d\dl\web.zip.crdownload" web.zip; Start-Sleep 10
+"download extracted by itself: $(Test-Path "$d\dl\web\a.txt")"
 "setup choice kept (icons off): $((Get-ItemProperty $opt).ArchiveIcons -eq '0')"
 Set-ItemProperty $set NextUpdateCheck ([DateTime]::UtcNow.AddHours(5).Ticks.ToString()); Release 'v10.0' $sha
 Remove-Item "$d\a" -Recurse; (Start-Process $app "`"$d\a.zip`"" -PassThru).WaitForExit(); Start-Sleep 3; 'only once a day: ' + (-not (Window 'Extract update'))
 
 try { Invoke-WebRequest http://localhost:8765/quit -UseBasicParsing | Out-Null } catch {}; $server | Wait-Job -Timeout 5 | Out-Null; $server | Remove-Job -Force
-Set-ItemProperty $opt ArchiveIcons '1'; Set-ItemProperty $set NextUpdateCheck '0'
+Set-ItemProperty $opt ArchiveIcons '1'; Set-ItemProperty $opt AutoExtract '0'; Set-ItemProperty $set NextUpdateCheck '0'
 Start-Process "$root\ExtractSetup.exe" '/install', '/quiet' -Wait
-"real build back: $(Installed)"
+"real build back: $(Installed), background part stopped: $(-not (Get-Process Extract -ErrorAction Ignore)), no longer starts with Windows: $($null -eq (Get-ItemProperty $run).OneClickExtract)"
 Start-Sleep 1; Remove-Item $d, "$env:TEMP\OneClickExtractUpdate" -Recurse -Force -ErrorAction Ignore
 'UPDATE CHECK FINISHED'

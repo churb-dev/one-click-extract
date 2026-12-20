@@ -30,18 +30,29 @@ Windows only lets you choose a default app yourself. Click **Set up double-click
 ## What it does
 
 - Extracts zip, rar, 7z, tar, gz, bz2, xz and split archives (`.part1.rar`, `.7z.001`).
-- Asks for a password only when there is one, and asks again if it's wrong.
+- Extracts archives by itself when they finish downloading, if you want it to.
+- Asks for a password only when there is one, and asks again if it's wrong. The question appears on top, over the folder you're extracting from.
 - Never overwrites: if `Games` exists, you get `Games (2)`.
 - Cleans up after itself if an archive is damaged or you cancel.
-- Tells you when there's a new version and updates with one click.
+- Tells you when there's a new version and updates with one click. It can clear out old installers too.
 - Works offline and collects nothing. The only site it contacts is GitHub, once a day, to look for a new version.
 
 It only extracts. It doesn't create archives.
 
+### Automatic extraction
+
+With **Automatically extract archives I download** on, a small part of Extract starts with Windows and watches your Downloads folder.
+
+- It only acts on files your browser marks as downloaded. Archives you make or copy there yourself are left alone.
+- It waits while a full-screen game or film is in front.
+- It never opens or runs what's inside, and the original archive stays where it is.
+- Split archives (`.part1.rar`, `.7z.001`) aren't automatic. Right-click one when all the parts are there.
+
 ## What setup changes
 
-You can turn each of these off in the setup window:
+You can turn each of these off in the setup window. To change your mind later, run setup again:
 
+- **Automatically extract archives I download**: runs in the background, as described above.
 - **Show the Extract icon on archives**
 - **Tell me when there's a new version**
 - **Always show the full right-click menu** (Windows 11): brings back the classic menu for all files, so Extract isn't hidden under "Show more options".

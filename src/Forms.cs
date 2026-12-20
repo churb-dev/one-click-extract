@@ -10,6 +10,8 @@ namespace OneClickExtract
     class ProgressForm : Form
     {
         readonly ArchiveJob job;
+        readonly Placement placement;
+        readonly bool automatic;
         readonly ProgressBar bar = new ProgressBar();
         readonly Label status = new Label();
         readonly Button cancel = new Button();
@@ -17,14 +19,19 @@ namespace OneClickExtract
 
         public int ExitCode = 1;
 
-        public ProgressForm(ArchiveJob job)
+        // Downloads that extract themselves shouldn't interrupt typing.
+        protected override bool ShowWithoutActivation { get { return automatic; } }
+
+        public ProgressForm(ArchiveJob job, Placement placement, bool automatic)
         {
             this.job = job;
+            this.placement = placement;
+            this.automatic = automatic;
             string file = Path.GetFileName(job.ArchivePath);
             Ui.Setup(this, "Extract", 420, 128);
             MinimizeBox = true;
             ShowInTaskbar = true;
-            StartPosition = FormStartPosition.CenterScreen;
+            StartPosition = FormStartPosition.Manual;
 
             var title = new Label { Text = "Extracting " + file, AutoEllipsis = true, UseMnemonic = false };
             title.SetBounds(16, 16, 388, 20);
@@ -40,6 +47,12 @@ namespace OneClickExtract
 
             job.Progress = percent => Post(() => ShowProgress(percent));
             job.AskPassword = AskPassword;
+        }
+
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            placement.Center(this);
         }
 
         protected override void OnShown(EventArgs e)
@@ -86,7 +99,9 @@ namespace OneClickExtract
         {
             return (string)Invoke((Func<string>)(() =>
             {
-                using (var form = new PasswordForm(Path.GetFileName(job.ArchivePath), previousWrong))
+                // Windows hides a window's questions while the window itself is minimized.
+                if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+                using (var form = new PasswordForm(Path.GetFileName(job.ArchivePath), previousWrong, placement))
                     return form.ShowDialog(this) == DialogResult.OK ? form.Password : null;
             }));
         }
@@ -117,13 +132,16 @@ namespace OneClickExtract
     class PasswordForm : Form
     {
         readonly TextBox box = new TextBox();
+        readonly Placement placement;
 
         public string Password { get { return box.Text; } }
 
-        public PasswordForm(string file, bool previousWrong)
+        public PasswordForm(string file, bool previousWrong, Placement placement)
         {
+            this.placement = placement;
             Ui.Setup(this, "Password needed", 380, 168);
-            StartPosition = FormStartPosition.CenterParent;
+            StartPosition = FormStartPosition.Manual;
+            TopMost = true;
 
             var label = new Label { AutoEllipsis = true, UseMnemonic = false };
             label.SetBounds(16, 16, 348, 20);
@@ -144,10 +162,16 @@ namespace OneClickExtract
             Controls.AddRange(new Control[] { label, box, show, ok, cancel });
         }
 
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            placement.Center(this);
+        }
+
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
-            Activate();
+            Placement.BringToFront(this);
             box.Focus();
         }
     }

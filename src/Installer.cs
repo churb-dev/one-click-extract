@@ -15,6 +15,7 @@ namespace OneClickExtract
         public bool FullMenu = true;
         public bool ArchiveIcons = true;
         public bool CheckUpdates = true;
+        public bool AutoExtract = true;
     }
 
     /// <summary>Installs for the current user only, and can put everything back as it was.</summary>
@@ -27,6 +28,7 @@ namespace OneClickExtract
         const string Classes = @"Software\Classes\";
         const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\OneClickExtract";
         const string ClassicMenu = Classes + @"CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
+        const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         const string Blocked = @"Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked";
         // WinRAR's 64-bit and 32-bit menu extensions. Blocking them hides its menu items without touching WinRAR.
         static readonly string[] WinRarMenus = { "{B41DB860-64E4-11D2-9906-E49FADC173CA}", "{B41DB860-8EE4-11D2-9906-E49FADC173CA}" };
@@ -36,7 +38,7 @@ namespace OneClickExtract
         static readonly string Shortcut = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Extract.lnk");
         static readonly string[] EngineFiles = { "7z.exe", "7z.dll", "7-Zip License.txt" };
-        static readonly string[] Types = { ".zip", ".rar", ".7z", ".tar", ".gz", ".tgz", ".bz2", ".tbz", ".tbz2", ".xz", ".txz" };
+        static readonly string[] Types = DownloadWatcher.Types;
         // Numbered parts can belong to other programs, so these get the menu item but not double-click.
         static readonly string[] MenuOnly = { ".001", ".002", ".003" };
 
@@ -63,10 +65,15 @@ namespace OneClickExtract
                     HideWinRar = Get(Options, "HideWinRar") != "0",
                     FullMenu = Get(Options, "FullMenu") != "0",
                     ArchiveIcons = Get(Options, "ArchiveIcons") != "0",
-                    CheckUpdates = Get(Options, "CheckUpdates") != "0"
+                    CheckUpdates = Get(Options, "CheckUpdates") != "0",
+                    // Unlike the rest, this stays off until someone has said yes to it.
+                    AutoExtract = Get(Options, "AutoExtract") == "1"
                 };
             }
         }
+
+        /// <summary>False for people updating from a version that didn't have it yet.</summary>
+        public static bool AskedAutoExtract { get { return Get(Options, "AutoExtract") != null; } }
 
         public static bool UpdatesOn { get { return SavedOptions.CheckUpdates; } }
 
@@ -93,6 +100,7 @@ namespace OneClickExtract
         public static void Install(InstallOptions options)
         {
             Directory.CreateDirectory(Folder);
+            Background.Stop();
             try
             {
                 // Copying the contents, not the file, leaves behind the "downloaded from the internet" tag.
@@ -105,6 +113,7 @@ namespace OneClickExtract
             }
             catch (IOException e)
             {
+                if (SavedOptions.AutoExtract) StartWatching();
                 throw new ExtractException("Extract is busy. Let any extraction finish, then try again.\n\n" + e.Message);
             }
             CreateShortcut();
@@ -143,12 +152,35 @@ namespace OneClickExtract
             SetFullMenu(options.FullMenu && HasShortMenu);
             SetWinRarHidden(options.HideWinRar && WinRarFound);
 
+            SetAutoExtract(options.AutoExtract);
+
             Set(UninstallKey, "DisplayName", "Extract");
             Set(UninstallKey, "DisplayVersion", CurrentVersion.ToString());
             Set(UninstallKey, "DisplayIcon", App);
             Set(UninstallKey, "InstallLocation", Folder);
             Set(UninstallKey, "UninstallString", "\"" + App + "\" /uninstall");
             NotifyExplorer();
+        }
+
+        /// <summary>Starts with Windows from now on, or stops doing so.</summary>
+        public static void SetAutoExtract(bool on)
+        {
+            Set(Options, "AutoExtract", on ? "1" : "0");
+            if (on)
+            {
+                Set(RunKey, "OneClickExtract", "\"" + App + "\" /watch");
+                StartWatching();
+            }
+            else
+            {
+                Unset(RunKey, "OneClickExtract");
+                Background.Stop();
+            }
+        }
+
+        static void StartWatching()
+        {
+            Process.Start(new ProcessStartInfo(App, "/watch") { UseShellExecute = false, WorkingDirectory = Folder });
         }
 
         /// <summary>Waits a little, because an update starts while the old version is still closing.</summary>
@@ -164,6 +196,7 @@ namespace OneClickExtract
 
         public static void Uninstall()
         {
+            SetAutoExtract(false);
             foreach (string type in Types)
             {
                 if (Get(Classes + type, null) == ProgId)
