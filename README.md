@@ -18,9 +18,9 @@ It installs only for you and doesn't need administrator rights.
 ### VirusTotal scan
 
 <!-- scan -->
-[![VirusTotal result for v1.4](docs/virustotal/v1.4.jpg)](https://www.virustotal.com/gui/file/5e7f92f98d5657ca5283b45e27a6babd191ef2592f8471fcfa4ab2aee4b73026)
+[![VirusTotal result for v1.01](docs/virustotal/v1.01.png)](https://www.virustotal.com/gui/file/5c25c01dab0be055aa4f5b95bdf783a754044e7a5692039aef026706e947064c)
 
-v1.4, [live report](https://www.virustotal.com/gui/file/5e7f92f98d5657ca5283b45e27a6babd191ef2592f8471fcfa4ab2aee4b73026)
+v1.01, [live report](https://www.virustotal.com/gui/file/5c25c01dab0be055aa4f5b95bdf783a754044e7a5692039aef026706e947064c)
 <!-- /scan -->
 
 A few engines may flag it. Open the live report to see which ones and why, and check the source code here if you're unsure.
