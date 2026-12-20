@@ -1,12 +1,14 @@
-# Extract
+<img src="docs/icon.png" width="96" alt="">
 
-One-click archive extraction for Windows. Right-click a `.zip`, `.rar` or `.7z`, choose **Extract**, and its contents appear in a new folder next to it. The original file is never changed.
+# Zipwell
 
-![The Extract installer](docs/setup.png)
+One-click zip, rar and 7z extraction for Windows. Right-click a `.zip`, `.rar` or `.7z`, choose **Extract**, and its contents appear in a new folder next to it. The original file is never changed.
+
+![The Zipwell installer](docs/setup.png)
 
 ## Install
 
-1. Download **ExtractSetup.exe** from the [latest release](../../releases/latest).
+1. Download **ZipwellSetup.exe** from the [latest release](../../releases/latest).
 2. Run it and click **Install**, then **Finish**.
 
 It installs only for you and doesn't need administrator rights.
@@ -25,7 +27,7 @@ A few engines may flag it. Open the live report to see which ones and why, and c
 
 ### Open archives with a double-click
 
-Windows only lets you choose a default app yourself. Click **Set up double-click...** at the end of setup, or go to **Settings → Apps → Default apps → Extract**, and choose Extract for each file type.
+Windows only lets you choose a default app yourself. Click **Set up double-click...** at the end of setup, or go to **Settings → Apps → Default apps → Zipwell**, and choose Zipwell for each file type.
 
 ## What it does
 
@@ -41,7 +43,7 @@ It only extracts. It doesn't create archives.
 
 ### Automatic extraction
 
-With **Automatically extract archives I download** on, a small part of Extract starts with Windows and watches your Downloads folder.
+With **Automatically extract archives I download** on, a small part of Zipwell starts with Windows and watches your Downloads folder.
 
 - It only acts on files your browser marks as downloaded. Archives you make or copy there yourself are left alone.
 - It waits while a full-screen game or film is in front.
@@ -53,12 +55,16 @@ With **Automatically extract archives I download** on, a small part of Extract s
 You can turn each of these off in the setup window. To change your mind later, run setup again:
 
 - **Automatically extract archives I download**: runs in the background, as described above.
-- **Show the Extract icon on archives**
+- **Show the Zipwell icon on archives**
 - **Tell me when there's a new version**
 - **Always show the full right-click menu** (Windows 11): brings back the classic menu for all files, so Extract isn't hidden under "Show more options".
-- **Replace WinRAR in the right-click menu** (only if you have WinRAR): hides WinRAR's menu items. WinRAR stays installed.
+- **Hide other extract tools from the right-click menu**: hides Windows' "Extract All" and the menus of WinRAR, 7-Zip, NanaZip, Bandizip, PeaZip and WinZip, so **Extract** is the only one. Their "Add to archive" items are part of the same menus, so those are hidden too. The programs stay installed and still work when you open them.
 
 Uninstalling from **Settings → Apps** puts your previous settings back. Restart afterwards to see the old menu.
+
+## Coming from Extract?
+
+Zipwell used to be called Extract. If you have Extract 1.4, download and run **ZipwellSetup.exe** once. It replaces the old version, keeps your settings, and updates itself from then on.
 
 ## Requirements
 

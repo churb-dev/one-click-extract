@@ -4,14 +4,14 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Windows.Forms;
 
-namespace OneClickExtract
+namespace Zipwell
 {
     /// <summary>The installer window: choose options, then finish.</summary>
     class SetupForm : Form
     {
         readonly Label heading = new Label();
         readonly Label text = new Label();
-        readonly CheckBox hideWinRar = new CheckBox();
+        readonly CheckBox hideOthers = new CheckBox();
         readonly CheckBox fullMenu = new CheckBox();
         readonly CheckBox icons = new CheckBox();
         readonly CheckBox updates = new CheckBox();
@@ -26,12 +26,12 @@ namespace OneClickExtract
 
         public SetupForm()
         {
-            Ui.Setup(this, "Extract Setup", 460, 336);
+            Ui.Setup(this, "Zipwell Setup", 460, 336);
             StartPosition = FormStartPosition.CenterScreen;
             ShowInTaskbar = true;
             MinimizeBox = true;
 
-            var picture = new PictureBox { Image = Icon.ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom };
+            var picture = new PictureBox { Image = Ui.AppIcon(256).ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom };
             picture.SetBounds(20, 20, 40, 40);
             heading.Font = new Font("Segoe UI", 14);
             heading.SetBounds(72, 24, 370, 32);
@@ -40,7 +40,7 @@ namespace OneClickExtract
             icons.SetBounds(20, 166, 420, 24);
             updates.SetBounds(20, 194, 420, 24);
             fullMenu.SetBounds(20, 222, 420, 24);
-            hideWinRar.SetBounds(20, 250, 420, 24);
+            hideOthers.SetBounds(20, 250, 420, 24);
             refresh.SetBounds(20, 138, 420, 24);
             deleteOld.SetBounds(20, 166, 420, 24);
             defaults.SetBounds(20, oldInstallers.Count > 0 ? 200 : 172, 220, 30);
@@ -49,11 +49,10 @@ namespace OneClickExtract
 
             bool update = Installer.IsInstalled;
             InstallOptions saved = Installer.SavedOptions;
-            heading.Text = update ? "Update Extract" : "Install Extract";
+            heading.Text = update ? "Update Zipwell" : "Install Zipwell";
             text.Text = "Right-click an archive and choose Extract to unpack it into a folder next to it.\nInstalls just for you. You can remove it any time in Settings > Apps.";
-            hideWinRar.Text = "Replace WinRAR in the right-click menu";
-            hideWinRar.Checked = saved.HideWinRar;
-            hideWinRar.Visible = Installer.WinRarFound;
+            hideOthers.Text = "Hide other extract tools from the right-click menu";
+            hideOthers.Checked = saved.HideOthers;
             fullMenu.Text = "Always show the full right-click menu (recommended)";
             fullMenu.Checked = saved.FullMenu;
             fullMenu.Visible = Installer.HasShortMenu;
@@ -62,7 +61,7 @@ namespace OneClickExtract
             deleteOld.Text = OldInstallers.Describe(oldInstallers);
             deleteOld.Checked = true;
             deleteOld.AutoEllipsis = true;
-            icons.Text = "Show the Extract icon on archives";
+            icons.Text = "Show the Zipwell icon on archives";
             icons.Checked = saved.ArchiveIcons;
             updates.Text = "Tell me when there's a new version (checks GitHub once a day)";
             updates.Checked = saved.CheckUpdates;
@@ -78,7 +77,7 @@ namespace OneClickExtract
             defaults.Click += (s, e) => Process.Start("ms-settings:defaultapps?registeredAppUser=OneClickExtract");
             AcceptButton = main;
             CancelButton = cancel;
-            Controls.AddRange(new Control[] { picture, heading, text, auto, icons, updates, fullMenu, hideWinRar, refresh, deleteOld, defaults, main, cancel });
+            Controls.AddRange(new Control[] { picture, heading, text, auto, icons, updates, fullMenu, hideOthers, refresh, deleteOld, defaults, main, cancel });
         }
 
         void Install()
@@ -87,7 +86,7 @@ namespace OneClickExtract
             main.Enabled = cancel.Enabled = false;
             try
             {
-                Installer.Install(new InstallOptions { HideWinRar = hideWinRar.Checked, FullMenu = fullMenu.Checked, ArchiveIcons = icons.Checked, CheckUpdates = updates.Checked, AutoExtract = auto.Checked });
+                Installer.Install(new InstallOptions { HideOthers = hideOthers.Checked, FullMenu = fullMenu.Checked, ArchiveIcons = icons.Checked, CheckUpdates = updates.Checked, AutoExtract = auto.Checked });
             }
             catch (Exception e)
             {
@@ -101,9 +100,9 @@ namespace OneClickExtract
             }
 
             installed = true;
-            heading.Text = "Extract is ready";
-            text.Text = "The new right-click menu appears once the desktop refreshes.\nTo extract by double-clicking too, click the button below and\nchoose Extract for each file type.";
-            auto.Visible = icons.Visible = updates.Visible = hideWinRar.Visible = fullMenu.Visible = cancel.Visible = false;
+            heading.Text = "Zipwell is ready";
+            text.Text = "The new right-click menu appears once the desktop refreshes.\nTo extract by double-clicking too, click the button below and\nchoose Zipwell for each file type.";
+            auto.Visible = icons.Visible = updates.Visible = hideOthers.Visible = fullMenu.Visible = cancel.Visible = false;
             refresh.Visible = defaults.Visible = true;
             deleteOld.Visible = oldInstallers.Count > 0;
             main.Left = cancel.Left;
@@ -131,11 +130,11 @@ namespace OneClickExtract
         {
             List<string> old = OldInstallers.Find();
             int rows = (askAutoExtract ? 1 : 0) + (old.Count > 0 ? 1 : 0);
-            Ui.Setup(this, "Extract", 420, 136 + rows * 28);
+            Ui.Setup(this, "Zipwell", 420, 136 + rows * 28);
             StartPosition = FormStartPosition.CenterScreen;
             ShowInTaskbar = true;
 
-            var heading = new Label { Text = "Extract was updated to " + Installer.CurrentVersion, Font = new Font("Segoe UI", 13) };
+            var heading = new Label { Text = "Zipwell was updated to " + Installer.Show(Installer.CurrentVersion), Font = new Font("Segoe UI", 13) };
             heading.SetBounds(16, 16, 388, 30);
             var text = new Label { Text = "The old version was replaced and your settings were kept." };
             text.SetBounds(16, 54, 388, 20);

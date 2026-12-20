@@ -8,7 +8,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 
-namespace OneClickExtract
+namespace Zipwell
 {
     /// <summary>A failure whose message is written for the person using the app.</summary>
     public class ExtractException : Exception

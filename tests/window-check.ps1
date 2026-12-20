@@ -1,12 +1,12 @@
 # Checks that the password window opens over the right folder window, on its monitor, on top and ready to type in.
-# Run in Windows PowerShell with Extract installed. Opens a folder window on each monitor in turn.
+# Run in Windows PowerShell with Zipwell installed. Opens a folder window on each monitor in turn.
 . "$PSScriptRoot\ui.ps1"
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type 'using System;using System.Text;using System.Runtime.InteropServices;public class P{public struct R{public int L,T,Ri,B;}delegate bool E(IntPtr h,IntPtr l);[DllImport("user32.dll")]static extern bool EnumWindows(E e,IntPtr l);[DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);[DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr h,StringBuilder s,int n);[DllImport("user32.dll")]static extern bool IsWindowVisible(IntPtr h);[DllImport("user32.dll")]public static extern bool GetWindowRect(IntPtr h,out R r);[DllImport("user32.dll")]public static extern IntPtr GetForegroundWindow();[DllImport("user32.dll")]public static extern int GetWindowLong(IntPtr h,int i);[DllImport("user32.dll")]public static extern bool ShowWindow(IntPtr h,int c);
 public static string Describe(IntPtr h){uint p;GetWindowThreadProcessId(h,out p);var s=new StringBuilder(200);GetWindowText(h,s,200);string n="?";try{n=System.Diagnostics.Process.GetProcessById((int)p).ProcessName;}catch{}return n+" ["+s+"]";}
 public static IntPtr Find(int pid,string t){IntPtr f=IntPtr.Zero;EnumWindows((h,l)=>{uint p;GetWindowThreadProcessId(h,out p);var s=new StringBuilder(200);GetWindowText(h,s,200);if(p==pid&&IsWindowVisible(h)&&s.ToString()==t){f=h;return false;}return true;},IntPtr.Zero);return f;}}'
 $root = Split-Path $PSScriptRoot
-$app = "$env:LOCALAPPDATA\Programs\OneClickExtract\Extract.exe"
+$app = "$env:LOCALAPPDATA\Programs\OneClickExtract\Zipwell.exe"
 $shots = "$PSScriptRoot\shots"; New-Item -ItemType Directory -Force $shots | Out-Null
 $d = Join-Path "$env:LOCALAPPDATA\Temp" "oce-window-$PID" # Not $env:TEMP, which can be a shortened name Explorer doesn't use.
 New-Item -ItemType Directory $d | Out-Null
@@ -27,7 +27,7 @@ foreach ($screen in [Windows.Forms.Screen]::AllScreens) {
         $p = Start-Process $app $arguments -PassThru
         $h = Wait-Window $p.Id 'Password needed'
         if ($how -eq 'minimized') { # A wrong answer while the progress window is minimized must still bring the question back.
-            [void][S]::Click($h, 'Extract'); Start-Sleep -Milliseconds 30; $main = [P]::Find($p.Id, 'Extract'); if ($main -ne [IntPtr]::Zero) { [void][P]::ShowWindow($main, 6) }
+            [void][S]::Click($h, 'Extract'); Start-Sleep -Milliseconds 30; $main = [P]::Find($p.Id, 'Zipwell'); if ($main -ne [IntPtr]::Zero) { [void][P]::ShowWindow($main, 6) }
             Start-Sleep 2; $h = Wait-Window $p.Id 'Password needed'
         }
         $r = New-Object P+R; [void][P]::GetWindowRect($h, [ref]$r); $f = New-Object P+R; [void][P]::GetWindowRect([IntPtr]$folder.HWND, [ref]$f)

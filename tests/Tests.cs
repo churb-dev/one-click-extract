@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using OneClickExtract;
+using Zipwell;
 
 static class Tests
 {

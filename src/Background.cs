@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using Microsoft.VisualBasic.FileIO;
 
-namespace OneClickExtract
+namespace Zipwell
 {
     /// <summary>The part that keeps running, only when someone chose to have downloads extracted automatically.</summary>
     static class Background
@@ -74,7 +74,7 @@ namespace OneClickExtract
             var found = new List<string>();
             foreach (string folder in new[] { Folders.Downloads, Folders.Desktop }.Distinct())
             {
-                try { found.AddRange(Directory.GetFiles(folder, "Extract*.exe").Where(IsOld)); }
+                try { found.AddRange(Directory.GetFiles(folder, "*Setup*.exe").Where(IsOld)); }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
             }
@@ -86,13 +86,14 @@ namespace OneClickExtract
         {
             if (string.Equals(file, Assembly.GetExecutingAssembly().Location, StringComparison.OrdinalIgnoreCase)) return false;
             FileVersionInfo info = FileVersionInfo.GetVersionInfo(file);
-            return info.ProductName == "One-click Extract" && info.FileMajorPart > 0 &&
-                new Version(info.FileMajorPart, info.FileMinorPart) < Installer.CurrentVersion;
+            // Zipwell was called One-click Extract before 1.01, with version numbers of its own.
+            return info.ProductName == "One-click Extract" || (info.ProductName == "Zipwell" &&
+                new Version(info.FileMajorPart, info.FileMinorPart) < Installer.CurrentVersion);
         }
 
         public static string Describe(List<string> files)
         {
-            return files.Count == 1 ? "Delete the old installer (" + Path.GetFileName(files[0]) + ")" : "Delete " + files.Count + " old Extract installers";
+            return files.Count == 1 ? "Delete the old installer (" + Path.GetFileName(files[0]) + ")" : "Delete " + files.Count + " old installers";
         }
 
         /// <summary>Goes to the Recycle Bin, so it can be undone.</summary>

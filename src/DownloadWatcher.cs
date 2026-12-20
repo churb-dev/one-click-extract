@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using Microsoft.Win32.SafeHandles;
 
-namespace OneClickExtract
+namespace Zipwell
 {
     /// <summary>Watches one folder and reports each archive once, when it has finished downloading.</summary>
     public class DownloadWatcher : IDisposable

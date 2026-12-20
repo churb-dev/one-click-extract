@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
 
-namespace OneClickExtract
+namespace Zipwell
 {
     /// <summary>Puts the app's windows over the folder window being extracted from, on that window's monitor.</summary>
     class Placement

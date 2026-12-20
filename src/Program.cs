@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 
-namespace OneClickExtract
+namespace Zipwell
 {
     static class Program
     {
@@ -43,7 +43,7 @@ namespace OneClickExtract
             }
             catch (Exception e)
             {
-                if (!quiet) MessageBox.Show(e.Message, "Extract", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (!quiet) MessageBox.Show(e.Message, "Zipwell", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             }
         }
@@ -59,15 +59,15 @@ namespace OneClickExtract
 
         static int Uninstall(bool quiet)
         {
-            if (!quiet && !Ask("Uninstall Extract and put your previous settings back?")) return 2;
+            if (!quiet && !Ask("Uninstall Zipwell and put your previous settings back?")) return 2;
             Installer.Uninstall();
-            if (!quiet) MessageBox.Show("Extract was uninstalled.", "Extract", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (!quiet) MessageBox.Show("Zipwell was uninstalled.", "Zipwell", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 0;
         }
 
         static bool Ask(string text)
         {
-            return MessageBox.Show(text, "Extract", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+            return MessageBox.Show(text, "Zipwell", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
         }
     }
 }

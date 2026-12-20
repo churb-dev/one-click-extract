@@ -10,7 +10,7 @@ using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
-namespace OneClickExtract
+namespace Zipwell
 {
     class Update
     {
@@ -29,7 +29,7 @@ namespace OneClickExtract
         const string Feed = "https://api.github.com/repositories/1503152628/releases/latest";
         const string TrustedSite = "https://github.com/";
 #endif
-        const string FileName = "ExtractSetup.exe";
+        const string FileName = "ZipwellSetup.exe";
         static readonly string TempRoot = Path.Combine(Path.GetTempPath(), "OneClickExtractUpdate");
 
         /// <summary>Starts a separate check, so extracting never waits for the internet.</summary>
@@ -62,7 +62,7 @@ namespace OneClickExtract
         static WebClient Client()
         {
             var client = new WebClient();
-            client.Headers[HttpRequestHeader.UserAgent] = "OneClickExtract-Updater";
+            client.Headers[HttpRequestHeader.UserAgent] = "Zipwell-Updater";
             return client;
         }
 
@@ -112,13 +112,13 @@ namespace OneClickExtract
         public UpdateForm(Update update)
         {
             this.update = update;
-            Ui.Setup(this, "Extract update", 420, 168);
+            Ui.Setup(this, "Zipwell update", 420, 168);
             StartPosition = FormStartPosition.CenterScreen;
             ShowInTaskbar = true;
 
-            var heading = new Label { Text = "Extract " + update.Version + " is available", Font = new Font("Segoe UI", 13) };
+            var heading = new Label { Text = "Zipwell " + Installer.Show(update.Version) + " is available", Font = new Font("Segoe UI", 13) };
             heading.SetBounds(16, 16, 388, 30);
-            text.Text = "You have version " + Installer.CurrentVersion + ". Updating takes a few seconds.";
+            text.Text = "You have version " + Installer.Show(Installer.CurrentVersion) + ". Updating takes a few seconds.";
             text.SetBounds(16, 54, 388, 20);
             var notes = new LinkLabel { Text = "See what's new" };
             notes.SetBounds(16, 78, 200, 20);
@@ -150,7 +150,7 @@ namespace OneClickExtract
                 catch (Exception e) { error = "The update couldn't be downloaded. " + e.Message; }
                 BeginInvoke((Action)(() =>
                 {
-                    if (error != null) MessageBox.Show(this, error, "Extract update", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    if (error != null) MessageBox.Show(this, error, "Zipwell update", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     Close();
                 }));
             }) { IsBackground = true }.Start();

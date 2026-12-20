@@ -5,7 +5,7 @@ using System.IO;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace OneClickExtract
+namespace Zipwell
 {
     class ProgressForm : Form
     {
@@ -28,7 +28,7 @@ namespace OneClickExtract
             this.placement = placement;
             this.automatic = automatic;
             string file = Path.GetFileName(job.ArchivePath);
-            Ui.Setup(this, "Extract", 420, 128);
+            Ui.Setup(this, "Zipwell", 420, 128);
             MinimizeBox = true;
             ShowInTaskbar = true;
             StartPosition = FormStartPosition.Manual;
@@ -90,7 +90,7 @@ namespace OneClickExtract
                 if (error != null)
                     MessageBox.Show(this, error, "Couldn't extract " + Path.GetFileName(job.ArchivePath), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 else if (ExitCode == 0 && job.Warning != null)
-                    MessageBox.Show(this, job.Warning, "Extract", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(this, job.Warning, "Zipwell", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 Close();
             }));
         }
@@ -178,6 +178,12 @@ namespace OneClickExtract
 
     static class Ui
     {
+        /// <summary>The icon drawn for this size. Windows' own copy is small, and looks blurry when stretched.</summary>
+        public static Icon AppIcon(int size)
+        {
+            using (Stream file = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("app.ico")) return new Icon(file, size, size);
+        }
+
         public static void Setup(Form form, string title, int width, int height)
         {
             form.AutoScaleDimensions = new SizeF(96, 96);
@@ -190,7 +196,7 @@ namespace OneClickExtract
             form.MinimizeBox = false;
             form.ShowInTaskbar = false;
             form.BackColor = SystemColors.Window;
-            form.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            form.Icon = AppIcon(32);
         }
     }
 }

@@ -1,17 +1,19 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Threading;
 using Microsoft.Win32;
 
-namespace OneClickExtract
+namespace Zipwell
 {
     class InstallOptions
     {
-        public bool HideWinRar = true;
+        public bool HideOthers = true;
         public bool FullMenu = true;
         public bool ArchiveIcons = true;
         public bool CheckUpdates = true;
@@ -21,6 +23,7 @@ namespace OneClickExtract
     /// <summary>Installs for the current user only, and can put everything back as it was.</summary>
     static class Installer
     {
+        // Windows knows the app by its original name, so anyone who has that version is upgraded in place.
         const string ProgId = "OneClickExtract.Archive";
         const string Verb = "OneClickExtract";
         const string Settings = @"Software\OneClickExtract";
@@ -30,13 +33,19 @@ namespace OneClickExtract
         const string ClassicMenu = Classes + @"CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         const string Blocked = @"Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked";
-        // WinRAR's 64-bit and 32-bit menu extensions. Blocking them hides its menu items without touching WinRAR.
-        static readonly string[] WinRarMenus = { "{B41DB860-64E4-11D2-9906-E49FADC173CA}", "{B41DB860-8EE4-11D2-9906-E49FADC173CA}" };
-        // The file types other archive apps and Windows register. Files keep these until Extract is made the default app.
+        // Blocking a menu extension hides its items without touching the program it belongs to.
+        static readonly string[] KnownMenus =
+        {
+            "{B8CDCB65-B1BF-4B42-9428-1DFDB7EE92AF}", // Windows' own Extract All, for zip files
+            "{EE07CEF5-3441-4CFB-870A-4002C724783A}", // and for rar, 7z and the rest
+            "{B41DB860-64E4-11D2-9906-E49FADC173CA}", "{B41DB860-8EE4-11D2-9906-E49FADC173CA}" // WinRAR, 64-bit and 32-bit
+        };
+        static readonly Regex OtherTool = new Regex("WinRAR|7-?Zip|NanaZip|Bandizip|PeaZip|WinZip", RegexOptions.IgnoreCase);
+        // The file types other archive apps and Windows register. Files keep these until Zipwell is made the default app.
         static readonly string[] OtherTypes = new[] { "CompressedFolder", "ArchiveFolder", "WinRAR", "WinRAR.ZIP" }
             .Concat(new[] { "zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz" }.Select(e => "7-Zip." + e)).ToArray();
-        static readonly string Shortcut = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Extract.lnk");
+        static readonly string StartMenu = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+        static readonly string Shortcut = Path.Combine(StartMenu, "Zipwell.lnk");
         static readonly string[] EngineFiles = { "7z.exe", "7z.dll", "7-Zip License.txt" };
         static readonly string[] Types = DownloadWatcher.Types;
         // Numbered parts can belong to other programs, so these get the menu item but not double-click.
@@ -44,7 +53,7 @@ namespace OneClickExtract
 
         static readonly string Folder = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "OneClickExtract");
-        static readonly string App = Path.Combine(Folder, "Extract.exe");
+        static readonly string App = Path.Combine(Folder, "Zipwell.exe");
 
         public static string Engine { get { return Path.Combine(Path.GetDirectoryName(Self), "7z.exe"); } }
         public static bool RunningInstalled { get { return string.Equals(Self, App, StringComparison.OrdinalIgnoreCase); } }
@@ -55,6 +64,9 @@ namespace OneClickExtract
             get { return Version.Parse(Assembly.GetExecutingAssembly().GetName().Version.ToString(2)); }
         }
 
+        /// <summary>1.1 is shown as 1.01, and 1.10 as 1.10.</summary>
+        public static string Show(Version version) { return version.Major + "." + version.Minor.ToString("00"); }
+
         /// <summary>The choices made last time, so an update doesn't turn anything back on.</summary>
         public static InstallOptions SavedOptions
         {
@@ -62,7 +74,7 @@ namespace OneClickExtract
             {
                 return new InstallOptions
                 {
-                    HideWinRar = Get(Options, "HideWinRar") != "0",
+                    HideOthers = Get(Options, "HideWinRar") != "0", // It only hid WinRAR at first.
                     FullMenu = Get(Options, "FullMenu") != "0",
                     ArchiveIcons = Get(Options, "ArchiveIcons") != "0",
                     CheckUpdates = Get(Options, "CheckUpdates") != "0",
@@ -88,13 +100,6 @@ namespace OneClickExtract
             }
             set { Set(Settings, "NextUpdateCheck", value.Ticks.ToString()); }
         }
-        public static bool WinRarFound
-        {
-            get
-            {
-                using (RegistryKey k = Registry.LocalMachine.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\App Paths\WinRAR.exe")) return k != null;
-            }
-        }
         static string Self { get { return Assembly.GetExecutingAssembly().Location; } }
 
         public static void Install(InstallOptions options)
@@ -114,10 +119,11 @@ namespace OneClickExtract
             catch (IOException e)
             {
                 if (SavedOptions.AutoExtract) StartWatching();
-                throw new ExtractException("Extract is busy. Let any extraction finish, then try again.\n\n" + e.Message);
+                throw new ExtractException("Zipwell is busy. Let any extraction finish, then try again.\n\n" + e.Message);
             }
             CreateShortcut();
-            Set(Options, "HideWinRar", options.HideWinRar ? "1" : "0");
+            RemoveOldName();
+            Set(Options, "HideWinRar", options.HideOthers ? "1" : "0");
             Set(Options, "FullMenu", options.FullMenu ? "1" : "0");
             Set(Options, "ArchiveIcons", options.ArchiveIcons ? "1" : "0");
             Set(Options, "CheckUpdates", options.CheckUpdates ? "1" : "0");
@@ -130,7 +136,7 @@ namespace OneClickExtract
             Set(Classes + ProgId + @"\shell\open\command", null, open);
 
             // Lets Windows list the app under Settings > Default apps.
-            Set(Settings + @"\Capabilities", "ApplicationName", "Extract");
+            Set(Settings + @"\Capabilities", "ApplicationName", "Zipwell");
             Set(Settings + @"\Capabilities", "ApplicationDescription", "Extracts archives with one click.");
             Set(@"Software\RegisteredApplications", "OneClickExtract", Settings + @"\Capabilities");
 
@@ -150,12 +156,12 @@ namespace OneClickExtract
 
             SetArchiveIcons(options.ArchiveIcons, icon);
             SetFullMenu(options.FullMenu && HasShortMenu);
-            SetWinRarHidden(options.HideWinRar && WinRarFound);
+            SetOthersHidden(options.HideOthers);
 
             SetAutoExtract(options.AutoExtract);
 
-            Set(UninstallKey, "DisplayName", "Extract");
-            Set(UninstallKey, "DisplayVersion", CurrentVersion.ToString());
+            Set(UninstallKey, "DisplayName", "Zipwell");
+            Set(UninstallKey, "DisplayVersion", Show(CurrentVersion));
             Set(UninstallKey, "DisplayIcon", App);
             Set(UninstallKey, "InstallLocation", Folder);
             Set(UninstallKey, "UninstallString", "\"" + App + "\" /uninstall");
@@ -214,7 +220,7 @@ namespace OneClickExtract
             foreach (string type in MenuOnly) RemoveMenu(type);
             SetArchiveIcons(false, null);
             SetFullMenu(false);
-            SetWinRarHidden(false);
+            SetOthersHidden(false);
             File.Delete(Shortcut);
             using (RegistryKey key = Registry.CurrentUser.OpenSubKey(@"Software\RegisteredApplications", true))
                 if (key != null) key.DeleteValue("OneClickExtract", false);
@@ -275,22 +281,63 @@ namespace OneClickExtract
             }
         }
 
-        static void SetWinRarHidden(bool on)
+        static void SetOthersHidden(bool on)
         {
-            foreach (string id in WinRarMenus)
+            const string flag = "Hidden ";
+            if (on)
             {
-                string flag = "Hidden " + id;
-                if (on && Get(Blocked, id) == null)
-                {
-                    Set(Blocked, id, "WinRAR, hidden by Extract");
-                    Set(Settings, flag, "1");
-                }
-                else if (!on && Get(Settings, flag) == "1")
-                {
-                    Unset(Blocked, id);
-                    Unset(Settings, flag);
-                }
+                foreach (string id in KnownMenus.Concat(FindOtherMenus()).Distinct(StringComparer.OrdinalIgnoreCase))
+                    if (Get(Blocked, id) == null)
+                    {
+                        Set(Blocked, id, "Hidden by Zipwell");
+                        Set(Settings, flag + id, "1");
+                    }
+                return;
             }
+            string[] ours;
+            using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Settings))
+                ours = k == null ? new string[0] : k.GetValueNames().Where(n => n.StartsWith(flag)).ToArray();
+            foreach (string name in ours)
+            {
+                Unset(Blocked, name.Substring(flag.Length));
+                Unset(Settings, name);
+            }
+        }
+
+        /// <summary>The menu extensions of other archive apps on this PC, whichever way they were added.</summary>
+        static List<string> FindOtherMenus()
+        {
+            var found = new List<string>();
+            Guid id;
+            foreach (string type in new[] { "*", "AllFileSystemObjects", "Directory", "Folder" }.Concat(OtherTypes).Concat(Types))
+                using (RegistryKey handlers = Registry.ClassesRoot.OpenSubKey(type + @"\shellex\ContextMenuHandlers"))
+                {
+                    if (handlers == null) continue;
+                    foreach (string name in handlers.GetSubKeyNames().Where(n => OtherTool.IsMatch(n)))
+                        using (RegistryKey handler = handlers.OpenSubKey(name))
+                            if (Guid.TryParse(handler.GetValue(null) as string, out id)) found.Add(id.ToString("B").ToUpperInvariant());
+                }
+            // Apps made for the Windows 11 menu are listed here instead.
+            using (RegistryKey packages = Registry.ClassesRoot.OpenSubKey(@"PackagedCom\Package"))
+                if (packages != null)
+                    foreach (string name in packages.GetSubKeyNames().Where(n => OtherTool.IsMatch(n)))
+                        using (RegistryKey classes = packages.OpenSubKey(name + @"\Class"))
+                            if (classes != null)
+                                foreach (string c in classes.GetSubKeyNames())
+                                    if (Guid.TryParse(c, out id)) found.Add(id.ToString("B").ToUpperInvariant());
+            return found;
+        }
+
+        /// <summary>Clears up after versions called Extract.</summary>
+        static void RemoveOldName()
+        {
+            try
+            {
+                File.Delete(Path.Combine(StartMenu, "Extract.lnk"));
+                File.Delete(Path.Combine(Folder, "Extract.exe"));
+            }
+            catch (IOException) { } // Still extracting something. It does no harm where it is.
+            catch (UnauthorizedAccessException) { }
         }
 
         static void CreateShortcut()
