@@ -372,8 +372,8 @@ namespace Zipwell
             string key = MenuKey(type);
             Set(key, "MUIVerb", "Extract");
             Set(key, "Icon", icon);
-            // With no position set, it sits just below Open, where WinRAR's items go. Version 1.1 pinned it to the top.
-            Unset(key, "Position");
+            // Its own section near the bottom, matching where archive apps go in Windows 11's short menu.
+            Set(key, "Position", "Bottom");
             Set(key, "MultiSelectModel", "Player");
             Set(key + @"\command", null, command);
         }
