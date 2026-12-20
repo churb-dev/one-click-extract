@@ -16,6 +16,8 @@ function Snapshot {
     foreach ($k in 'CompressedFolder', 'ArchiveFolder', 'WinRAR', 'WinRAR.ZIP') { "icon $k=" + (Test-Path "HKCU:\Software\Classes\$k") }
     'blocked=' + ((Get-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked' -ErrorAction Ignore).Property -join ',')
     'shortcut=' + (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Extract.lnk")
+    'starts with Windows=' + (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').OneClickExtract
+    'running=' + [bool](Get-Process Extract -ErrorAction Ignore)
     'app=' + (Test-Path $app)
 }
 $d = Join-Path $env:TEMP "oce-menu-$PID"; New-Item -ItemType Directory $d | Out-Null
@@ -25,7 +27,7 @@ function Menu($when) { "MENU ${when}: " + (powershell -NoProfile -ExecutionPolic
 function Remove-App { if (!(Test-Path "$app\Extract.exe")) { return }; Start-Process "$app\Extract.exe" '/uninstall', '/quiet' -Wait; Start-Sleep 6 }
 
 Add-Type -ReferencedAssemblies System.Drawing 'using System;using System.Drawing;using System.Runtime.InteropServices;public class I{[StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]struct F{public IntPtr h;public int i;public uint a;[MarshalAs(UnmanagedType.ByValTStr,SizeConst=260)]public string n;[MarshalAs(UnmanagedType.ByValTStr,SizeConst=80)]public string t;}[DllImport("shell32.dll",CharSet=CharSet.Unicode)]static extern IntPtr SHGetFileInfo(string p,uint a,ref F f,int c,uint g);public static string Hash(string p){var f=new F();SHGetFileInfo(p,0,ref f,Marshal.SizeOf(f),0x100);using(var b=Icon.FromHandle(f.h).ToBitmap()){long x=17;for(int i=0;i<b.Width;i++)for(int j=0;j<b.Height;j++)x=x*31+b.GetPixel(i,j).ToArgb();return b.Width+":"+x;}}}'
-Remove-App; $before = Snapshot; $before | Select-Object -Last 3
+Remove-App; $before = Snapshot; $before | Select-Object -Last 5
 Menu 'without Extract'
 (Start-Setup '/install /quiet').WaitForExit()
 'installed app carries the download tag: ' + [bool](Get-Item "$app\Extract.exe" -Stream Zone.Identifier -ErrorAction Ignore)
@@ -39,9 +41,10 @@ if ($diff) { 'UNDO LEFT DIFFERENCES'; $diff | Out-String } else { 'Undo put ever
 . "$PSScriptRoot\ui.ps1"
 $p = Start-Setup ''; Start-Sleep 2; $p.Refresh(); $w = $p.MainWindowHandle
 [S]::Shot($w, "$shots\1.png"); [S]::Click($w, 'Install'); Start-Sleep 3
-[S]::Shot($w, "$shots\2.png"); [S]::Click($w, 'Refresh the desktop'); Start-Sleep 1; [S]::Click($w, 'Finish')
+[S]::Shot($w, "$shots\2.png"); [S]::Click($w, 'Refresh the desktop'); [S]::Click($w, 'Delete '); Start-Sleep 1; # Leaves real old installers alone.
+ [S]::Click($w, 'Finish')
 'setup closed: ' + $p.WaitForExit(5000)
-Snapshot | Select-Object -Last 11
+Snapshot | Select-Object -Last 13
 Menu 'after setup window'
 Remove-Item $d, $dl -Recurse -Force
 'CHECK FINISHED'

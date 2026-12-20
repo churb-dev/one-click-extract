@@ -180,7 +180,8 @@ namespace OneClickExtract
 
         static void StartWatching()
         {
-            Process.Start(new ProcessStartInfo(App, "/watch") { UseShellExecute = false, WorkingDirectory = Folder });
+            // Started through Windows, so it doesn't hold on to anything that belongs to setup.
+            Process.Start(new ProcessStartInfo(App, "/watch") { UseShellExecute = true, WorkingDirectory = Folder });
         }
 
         /// <summary>Waits a little, because an update starts while the old version is still closing.</summary>
