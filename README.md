@@ -8,7 +8,7 @@ One-click zip, rar and 7z extraction for Windows. Right-click a `.zip`, `.rar` o
 
 ## Install
 
-1. Download **ZipwellSetup.exe** from the [latest release](../../releases/latest).
+1. Download **ZipwellSetup.exe** from the newest Zipwell version on the [releases page](../../releases).
 2. Run it and click **Install**, then **Finish**.
 
 It installs only for you and doesn't need administrator rights.
